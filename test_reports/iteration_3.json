@@ -1,0 +1,41 @@
+{
+  "summary": "Full regression of IRIS C2 v1.2 refactor — backend 54/54 pytest tests pass (26 new v1.2 tests in test_iris_v12.py covering service rename to 'IRIS C2', formations reduced to FOLLOW/WEDGE/V with LINE/DIAMOND/BOX rejected (400), all 5 swarm actions GRID_SEARCH/ORBIT/RALLY/PERIMETER/HOLD with proper mode side-effects, BOGUS action rejected, RT-DETR persistent tracker — stable track_ids across consecutive /api/detect calls with monotonically increasing 'age', 'boats' content yields boat class, content switch resets tracks, /api/detect/log shape (t, event, track_id, class, confidence, bbox, source) with event ∈ {track_start, class_confirmed, track_lost}, /api/detect/reset wipes tracker, 6 new console cmds grid/orbit/rally/perimeter/hold all functional, help text lists them, system/status.rt_detr.classes_enabled now includes 'drone') PLUS 28/28 legacy tests still green. Frontend: TopBar brand reads 'IRIS' only with 'VTOL · SOFIA AOR' subtitle, side nav exactly = COMMAND/RECON/MISSION/SYSTEM/DOCS (no SWARM, no SURVEILLANCE), /surveillance Recon page renders dual cameras + 6-row fleet roster + RT-DETR Detection Log (TRACK START / ID CONFIRMED rows with TIME/EVENT/SRC/CLASS/TRACK/CONF cols) + Swarm Tactics with exactly 3 formation buttons (FOLLOW LEADER / WEDGE / V-FORMATION) and 5 Tactical Actions, formation slider + execute calls /api/swarm/formation → 200, action-GRID_SEARCH expands inline width_m/height_m + execute calls /api/swarm/action → 200 {ok, lanes:6}, bbox labels include 'TRK#N' track IDs, track IDs persist across polls (poll1 {1,2,3,4} ⊂ poll2 {1,2,3,4,5}, monotonically growing), Mission Console / shows IRIS brand + SOFIA AOR + new compact PFD (artificial horizon, SPD/ALT tapes, HDG bottom tape) + 6 compact stat cells (BATTERY/LINK/VOLTAGE/RSSI/LAT-LON/DISTANCE HOME) + 6 quick-cmd buttons (ARM/RTL/LOITER/AUTO/GUIDED/DISARM) + Command Console at bottom, vehicle-selector works, /system Connection Panel sim/live/connect/disconnect intact, /mission waypoint-planner intact (after /mission/reset shows 7 default Sofia WPs), cam-src-front / cam-src-gimbal pickers present.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "WaypointPlanner (/mission, /system)", "issues": ["Hydration warning still present: '<span> cannot be a child of <option>'. Carryover from v1.1; purely cosmetic but emits console.error. Suggest replacing native <option><span/></option> with plain text inside <option>, or migrate to shadcn <Select>."]},
+      {"screen": "Front camera (camera-front, default source 'swarm')", "issues": ["Headless Chrome triggered the video onError -> 'IMAGE FALLBACK' poster shown instead of boatSwarm.mp4. Direct HEAD on the asset URL returns 200 video/mp4, 9.5MB, so the asset is reachable; this is likely a headless autoplay/codec quirk and will work in real Chrome/Firefox. Confirm by manual eyeball; if it also fails in real browser, add <source> elements with type or self-host the mp4 inside /public to avoid CORS Range quirks."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iris_v12.py",
+    "/app/backend/tests/test_iris_ops_api.py",
+    "/app/backend/tests/test_minerva_api.py",
+    "/app/test_reports/pytest/iris_v12_results.xml"
+  ],
+  "action_items": [
+    "Optional: silence WaypointPlanner.jsx '<span> in <option>' hydration warning (still pending from v1.1).",
+    "Optional: manually verify boatSwarm.mp4 plays in real browser. Headless Chrome falls back to poster image — if it also fails locally, host video under /app/frontend/public and reference via relative path, or set crossOrigin='anonymous' explicitly."
+  ],
+  "critical_code_review_comments": [
+    "Persistent tracker stub in rt_detr_stub.py correctly emits track_start / class_confirmed / track_lost events and ages stay monotonically increasing across consecutive /api/detect calls — clean drop-in for real RT-DETR+ByteTrack.",
+    "MavlinkAdapter.swarm_action() side-effects look correct: ORBIT/PERIMETER/HOLD → LOITER, RALLY → GUIDED. GRID_SEARCH returns lanes count.",
+    "console_engine.execute() new commands (grid/orbit/rally/perimeter/hold) all wired through adapter.swarm_action and surfaced in help — consistent dispatch pattern.",
+    "Frontend SwarmCommandPanel maps action params to inline form widgets (width_m/height_m for GRID_SEARCH) — good UX. Make sure required-field validation is added for ORBIT/RALLY (lat/lon) — currently they default to home if absent which is OK.",
+    "DetectionFeed renders the event tag pill (TRACK START / ID CONFIRMED / TRACK LOST) and includes the SRC + CLASS + TRACK# + CONF columns matching backend schema 1:1.",
+    "Mission state and console history remain module-level globals — restart wipes them; acceptable for demo, document in /docs.",
+    "Mission_clear (/api/mission/clear) leaves planner empty until /mission/reset is called; consider a button on /mission to restore default Sofia mission so users don't have to know about reset."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iris_v12.py (new, 26 tests, all passing)"
+  ],
+  "success_rate": {"backend": "100% (54/54 — 26 new v1.2 + 28 legacy)", "frontend": "100% on all v1.2-specific flows"},
+  "test_credentials": "None — app has no auth",
+  "seed_data_creation": "Tests mutate drone modes (LOITER/GUIDED/RTL/AUTO etc.), tracker state per source, and connection state in memory. Reset endpoints are called between tracker tests. Mission reset is idempotent.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Three pytest files: test_iris_v12.py (v1.2 new endpoints + tracker), test_iris_ops_api.py (v1.1 connection/console/system_status/mission), test_minerva_api.py (v1.0 baseline). Total 54 backend tests. Frontend nav-ops route is /surveillance (intentionally — testid kept stable while label changed to 'Recon'). Brand is 'IRIS' only — no 'OPS' anywhere. Formations canonical set: FOLLOW, WEDGE, V — LINE/DIAMOND/BOX legitimately removed in v1.2 (any test that still expects them is stale). Swarm actions canonical set: GRID_SEARCH, ORBIT, RALLY, PERIMETER, HOLD. Track IDs persist per source until /api/detect/reset is called or content profile changes. Hydration warning in WaypointPlanner is a known cosmetic issue not addressed since v1.1 — does not block tests.",
+  "rca of the issue": "N/A — no functional failures. Two known cosmetic items (hydration warning carryover, headless-only video autoplay fallback) documented above."
+}

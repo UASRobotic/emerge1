@@ -72,7 +72,7 @@ export default function Documentation() {
                             <BookOpen className="h-3 w-3" /> Operator &amp; Engineering Manual · v1.1
                         </div>
                         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-slate-50">
-                            IRIS <span className="text-cyan-400">OPS</span> · Documentation
+                            IRIS <span className="text-cyan-400">·</span> Documentation
                         </h1>
                         <p className="mt-2 max-w-2xl text-slate-400">
                             VTOL mission planning, dual-camera surveillance and AI object recognition
@@ -83,7 +83,7 @@ export default function Documentation() {
 
                     <Section id="overview" title="01 · Overview">
                         <p>
-                            IRIS OPS is a tactical command &amp; control web dashboard for VTOL drone
+                            IRIS is a tactical command &amp; control web dashboard for VTOL drone
                             swarms. It speaks MAVLink/MAVROS to the autopilot and runs RT-DETR on the
                             onboard Jetson for real-time recognition (cars, trucks, boats, planes,
                             helicopters, persons). The dashboard ships in <strong>SIMULATION</strong>{" "}
@@ -202,7 +202,7 @@ pip3 install pymavlink fastapi uvicorn opencv-python motor pydantic
 # Bring up MAVROS
 ros2 launch mavros apm.launch fcu_url:=/dev/ttyTHS1:921600
 
-# Bring up IRIS OPS backend
+# Bring up IRIS backend
 cd /opt/iris-ops/backend
 MAVLINK_MODE=live MAVLINK_DEVICE=/dev/ttyTHS1 MAVLINK_BAUD=921600 \\
   uvicorn server:app --host 0.0.0.0 --port 8001`}</CodeBlock>
@@ -429,7 +429,7 @@ help                   show all commands`}</CodeBlock>
                     <Section id="ops" title="12 · Operating Procedure">
                         <ol className="list-decimal pl-6 space-y-1">
                             <li>Power up Pixhawk + Jetson; confirm GPS RTK lock + EKF HEALTHY.</li>
-                            <li>Open IRIS OPS → System → confirm <em>Datalink</em> shows your mode.</li>
+                            <li>Open IRIS → System → confirm <em>Datalink</em> shows your mode.</li>
                             <li>Console → confirm 6 VTOLs in the fleet roster.</li>
                             <li>Mission tab → pick command (TAKEOFF, WAYPOINT, LOITER_TIME, …) → upload.</li>
                             <li>Fleet Ops → set formation (Wedge / Diamond / V) → EXECUTE.</li>
@@ -459,7 +459,7 @@ THR_FAILSAFE       1
 FS_LONG_ACTN       1    # RTL
 FS_SHORT_ACTN      0    # continue
 
-# GCS failsafe (link loss to IRIS OPS)
+# GCS failsafe (link loss to IRIS)
 FS_GCS_ENABLE      1
 FS_LONG_TIMEOUT    5`}</CodeBlock>
                     </Section>
@@ -497,7 +497,7 @@ FS_LONG_TIMEOUT    5`}</CodeBlock>
                                 <ul className="mt-1 list-disc pl-6 text-slate-400">
                                     <li>Set <code className="text-cyan-300">MNT1_TYPE</code> to your gimbal protocol (SIYI = 8).</li>
                                     <li>Wire SIYI A8 control line to a free Pixhawk UART (e.g. TELEM1 if free).</li>
-                                    <li>In IRIS OPS console: <code className="text-cyan-300">mode V-01 GUIDED</code> first.</li>
+                                    <li>In IRIS console: <code className="text-cyan-300">mode V-01 GUIDED</code> first.</li>
                                 </ul>
                             </div>
                         </div>

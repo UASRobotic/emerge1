@@ -1,4 +1,4 @@
-"""IRIS OPS C2 backend API tests.
+"""IRIS C2 backend API tests.
 
 Covers: health, fleet, swarm formation/abort, system status, RT-DETR detect,
 mission CRUD.
@@ -43,7 +43,7 @@ class TestHealth:
         r = s.get(f"{API}/")
         assert r.status_code == 200
         data = r.json()
-        assert data["service"] == "IRIS OPS C2"
+        assert data["service"] == "IRIS C2"
         assert data["status"] == "online"
         assert data["mode"] == "sim"
 
@@ -103,7 +103,7 @@ class TestCommands:
 
 # ---- Swarm -----------------------------------------------------------------
 class TestSwarm:
-    @pytest.mark.parametrize("formation", ["LINE", "WEDGE", "DIAMOND", "V", "FOLLOW"])
+    @pytest.mark.parametrize("formation", ["WEDGE", "V", "FOLLOW"])
     def test_formation_valid(self, s, formation):
         r = s.post(f"{API}/swarm/formation", json={"formation": formation, "spacing": 40})
         assert r.status_code == 200, r.text

@@ -26,7 +26,7 @@ function colorFor(line) {
 export function CommandConsole({ compact = false }) {
     const { setSelectedId, refresh } = useFleet();
     const [lines, setLines] = useState([
-        { t: "sys", msg: "IRIS OPS console — type 'help' for command list" },
+        { t: "sys", msg: "IRIS console — type 'help' for command list" },
     ]);
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);

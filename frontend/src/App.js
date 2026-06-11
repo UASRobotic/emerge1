@@ -4,7 +4,7 @@ import "./index.css";
 import AppShell from "./components/layout/AppShell";
 import { FleetProvider } from "./store/fleet";
 import MissionConsole from "./pages/MissionConsole";
-import OpsDeck from "./pages/OpsDeck";
+import Surveillance from "./pages/OpsDeck";
 import MissionPlanner from "./pages/MissionPlanner";
 import SystemStatus from "./pages/SystemStatus";
 import Documentation from "./pages/Documentation";
@@ -17,7 +17,8 @@ function App() {
                     <Routes>
                         <Route element={<AppShell />}>
                             <Route path="/" element={<MissionConsole />} />
-                            <Route path="/ops" element={<OpsDeck />} />
+                            <Route path="/surveillance" element={<Surveillance />} />
+                            <Route path="/ops" element={<Surveillance />} />
                             <Route path="/mission" element={<MissionPlanner />} />
                             <Route path="/system" element={<SystemStatus />} />
                             <Route path="/docs" element={<Documentation />} />

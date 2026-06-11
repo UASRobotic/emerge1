@@ -1,5 +1,5 @@
 """
-MAVLink / MAVROS Adapter Layer — IRIS OPS
+MAVLink / MAVROS Adapter Layer — IRIS
 
 This module is the seam between the dashboard's REST API and the real
 flight-stack running on the Pixhawk Cube+ and the Jetson onboard companion.
@@ -274,19 +274,11 @@ class MavlinkAdapter:
             d = self._drones[did]
             if i == 0:
                 continue
-            if formation == "LINE":
-                d.lat = leader.lat
-                d.lon = leader.lon + s * i
-            elif formation == "WEDGE":
+            if formation == "WEDGE":
                 side = -1 if i % 2 == 0 else 1
                 rank = (i + 1) // 2
                 d.lat = leader.lat - s * rank
                 d.lon = leader.lon + side * s * rank
-            elif formation == "DIAMOND":
-                offsets = [(s, 0), (-s, 0), (0, s), (0, -s), (s * 0.7, s * 0.7), (-s * 0.7, -s * 0.7)]
-                ox, oy = offsets[i % len(offsets)]
-                d.lat = leader.lat + ox
-                d.lon = leader.lon + oy
             elif formation == "V":
                 side = -1 if i % 2 == 0 else 1
                 rank = (i + 1) // 2
@@ -295,16 +287,89 @@ class MavlinkAdapter:
             elif formation == "FOLLOW":
                 d.lat = leader.lat - s * i * 0.5
                 d.lon = leader.lon - s * i * 0.5
-            elif formation == "BOX":
-                grid = [(s, s), (-s, s), (-s, -s), (s, -s), (0, s * 1.2), (0, -s * 1.2)]
-                ox, oy = grid[i % len(grid)]
-                d.lat = leader.lat + ox
-                d.lon = leader.lon + oy
             else:
                 return {"ok": False, "error": f"unknown_formation:{formation}"}
             d.heading = leader.heading
         self._log_msg("MISSION_ITEM_INT", src="GCS")
         return {"ok": True, "formation": formation, "spacing": spacing}
+
+    def swarm_action(self, action: str, params: Optional[dict] = None) -> dict:
+        """Tactical swarm-wide actions inspired by ArduPilot / Mission Planner."""
+        ids = list(self._drones.keys())
+        if not ids:
+            return {"ok": False, "error": "no_drones"}
+        params = params or {}
+        action = action.upper()
+        n = len(ids)
+
+        if action == "GRID_SEARCH":
+            # Divide a rectangle into N strips, assign each drone a lane
+            lat0 = float(params.get("lat", HOME[0]))
+            lon0 = float(params.get("lon", HOME[1]))
+            width = float(params.get("width_m", 600)) / 111000.0
+            height = float(params.get("height_m", 400)) / 111000.0
+            for i, did in enumerate(ids):
+                d = self._drones[did]
+                lane = (i + 0.5) / n
+                d.lat = lat0 + (lane - 0.5) * height
+                d.lon = lon0 + (i % 2 - 0.5) * width
+                d.mode = "AUTO"
+                d.heading = 90 if i % 2 == 0 else 270
+            self._log_msg("MISSION_ITEM_INT", src="GCS")
+            return {"ok": True, "action": "GRID_SEARCH", "lanes": n}
+
+        if action == "ORBIT":
+            lat = float(params.get("lat", HOME[0] + 0.003))
+            lon = float(params.get("lon", HOME[1] + 0.003))
+            radius_m = float(params.get("radius_m", 80))
+            r = radius_m / 111000.0
+            for i, did in enumerate(ids):
+                d = self._drones[did]
+                angle = (i / n) * 2 * math.pi
+                d.lat = lat + r * math.cos(angle)
+                d.lon = lon + r * math.sin(angle)
+                d.heading = (math.degrees(angle) + 90) % 360
+                d.mode = "LOITER"
+            self._log_msg("COMMAND_LONG", src="GCS")
+            return {"ok": True, "action": "ORBIT", "radius_m": radius_m}
+
+        if action == "RALLY":
+            lat = float(params.get("lat", HOME[0]))
+            lon = float(params.get("lon", HOME[1]))
+            # Tight stack around rally point
+            r = 20 / 111000.0
+            for i, did in enumerate(ids):
+                d = self._drones[did]
+                angle = (i / n) * 2 * math.pi
+                d.lat = lat + r * math.cos(angle)
+                d.lon = lon + r * math.sin(angle)
+                d.mode = "GUIDED"
+            self._log_msg("COMMAND_LONG", src="GCS")
+            return {"ok": True, "action": "RALLY"}
+
+        if action == "PERIMETER":
+            # Each drone holds a sector around home
+            lat0 = float(params.get("lat", HOME[0]))
+            lon0 = float(params.get("lon", HOME[1]))
+            radius_m = float(params.get("radius_m", 250))
+            r = radius_m / 111000.0
+            for i, did in enumerate(ids):
+                d = self._drones[did]
+                angle = (i / n) * 2 * math.pi
+                d.lat = lat0 + r * math.cos(angle)
+                d.lon = lon0 + r * math.sin(angle)
+                d.heading = (math.degrees(angle) + 180) % 360  # face inward
+                d.mode = "LOITER"
+            self._log_msg("COMMAND_LONG", src="GCS")
+            return {"ok": True, "action": "PERIMETER", "radius_m": radius_m}
+
+        if action == "HOLD":
+            for did in ids:
+                self._drones[did].mode = "LOITER"
+            self._log_msg("COMMAND_LONG", src="GCS")
+            return {"ok": True, "action": "HOLD"}
+
+        return {"ok": False, "error": f"unknown_action:{action}"}
 
     def system_status(self) -> dict:
         self._tick()
@@ -346,7 +411,7 @@ class MavlinkAdapter:
                 "fps": 24 + random.randint(-2, 4),
                 "device": "CUDA:0",
                 "inference_ms": round(30 + random.uniform(-4, 6), 1),
-                "classes_enabled": ["car", "truck", "bus", "boat", "airplane", "helicopter", "person"],
+                "classes_enabled": ["drone", "helicopter", "airplane", "boat", "ship", "car", "truck", "bus", "person"],
             },
             "fleet": {
                 "size": len(self._drones),

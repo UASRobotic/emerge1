@@ -15,6 +15,8 @@ export const fleetApi = {
 export const swarmApi = {
     formation: (formation, spacing) =>
         client.post("/swarm/formation", { formation, spacing }).then((r) => r.data),
+    action: (action, params = {}) =>
+        client.post("/swarm/action", { action, params }).then((r) => r.data),
     abortAll: () => client.post("/swarm/abort").then((r) => r.data),
 };
 
@@ -36,10 +38,14 @@ export const consoleApi = {
 };
 
 export const detectApi = {
-    run: (source = "front", max_objects = 4, classes = null) =>
+    run: (source = "front", content = "swarm", max_objects = 0, classes = null) =>
         client
-            .post("/detect", { source, max_objects, classes })
+            .post("/detect", { source, content, max_objects, classes })
             .then((r) => r.data),
+    log: (source = null, limit = 80) =>
+        client.get("/detect/log", { params: { source, limit } }).then((r) => r.data.events),
+    reset: (source = null) =>
+        client.post("/detect/reset", null, { params: { source } }).then((r) => r.data),
 };
 
 export const missionApi = {

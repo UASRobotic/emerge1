@@ -1,7 +1,7 @@
-"""IRIS OPS C2 v1.1 backend API tests.
+"""IRIS C2 v1.1 backend API tests.
 
 Covers new endpoints + refactor:
-- service rename to 'IRIS OPS C2'
+- service rename to 'IRIS C2'
 - Sofia geo (~42.69, 23.32)
 - /connection (sim/live/disconnect/ports)
 - /console (execute + history)
@@ -40,7 +40,7 @@ def test_root_service_renamed(s):
     r = s.get(f"{API}/")
     assert r.status_code == 200
     d = r.json()
-    assert d["service"] == "IRIS OPS C2"
+    assert d["service"] == "IRIS C2"
     assert d["status"] == "online"
 
 
@@ -82,7 +82,7 @@ def test_fleet_commands(s, cmd, params, assertion):
 # ---------------------------------------------------------------------------
 # Swarm formations (BOX added)
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("formation", ["LINE", "WEDGE", "DIAMOND", "V", "FOLLOW", "BOX"])
+@pytest.mark.parametrize("formation", ["WEDGE", "V", "FOLLOW"])
 def test_formations(s, formation):
     r = s.post(f"{API}/swarm/formation", json={"formation": formation, "spacing": 35})
     assert r.status_code == 200, r.text
@@ -200,7 +200,7 @@ def test_console_mode_rtl(s):
 
 
 def test_console_formation(s):
-    d = _exec(s, "formation DIAMOND 45")
+    d = _exec(s, "formation WEDGE 45")
     assert d["ok"] is True
 
 

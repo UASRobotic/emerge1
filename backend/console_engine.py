@@ -1,5 +1,5 @@
 """
-Console / Terminal command engine for IRIS OPS.
+Console / Terminal command engine for IRIS.
 
 Accepts simple MAVLink/MAVProxy-like commands and dispatches them
 against the MavlinkAdapter. Supports:
@@ -35,7 +35,12 @@ HELP_LINES = [
     "takeoff <id> <alt>             arm + GUIDED + alt target",
     "land <id>                      LAND",
     "abort_all                      ABORT — RTL all",
-    "formation <NAME> [spacing]     apply formation (LINE/WEDGE/DIAMOND/V/FOLLOW/BOX)",
+    "formation <FOLLOW|WEDGE|V> [s] apply formation (3 supported)",
+    "grid [lat lon w h]             distribute swarm into search lanes",
+    "orbit [lat lon r]              every drone orbits a point",
+    "rally [lat lon]                assemble swarm at point",
+    "perimeter [radius_m]           patrol a perimeter around home",
+    "hold                           every drone LOITER in place",
     "select <id>                    select active vehicle (UI-only)",
     "connect <sim|live> [port] [baud]   switch adapter mode",
     "disconnect                     drop datalink",
@@ -105,13 +110,53 @@ def execute(line: str) -> dict:
 
     if cmd == "formation":
         if not args:
-            return _err("usage: formation <NAME> [spacing]")
+            return _err("usage: formation <FOLLOW|WEDGE|V> [spacing]")
         name = args[0].upper()
         spacing = float(args[1]) if len(args) > 1 else 30.0
         res = adapter.apply_formation(name, spacing)
         if not res.get("ok"):
             return _err(f"formation failed: {res.get('error')}")
         return _ok(f"formation {name} @ {spacing} m applied")
+
+    if cmd in ("grid", "grid_search"):
+        params = {}
+        if len(args) >= 2:
+            params["lat"] = float(args[0])
+            params["lon"] = float(args[1])
+        if len(args) >= 4:
+            params["width_m"] = float(args[2])
+            params["height_m"] = float(args[3])
+        res = adapter.swarm_action("GRID_SEARCH", params)
+        return _ok(f"grid search assigned · {res.get('lanes')} lanes") if res.get("ok") else _err(res.get("error", "fail"))
+
+    if cmd == "orbit":
+        params = {}
+        if len(args) >= 2:
+            params["lat"] = float(args[0])
+            params["lon"] = float(args[1])
+        if len(args) >= 3:
+            params["radius_m"] = float(args[2])
+        res = adapter.swarm_action("ORBIT", params)
+        return _ok(f"orbit @ {params.get('radius_m', 80)} m") if res.get("ok") else _err(res.get("error", "fail"))
+
+    if cmd == "rally":
+        params = {}
+        if len(args) >= 2:
+            params["lat"] = float(args[0])
+            params["lon"] = float(args[1])
+        res = adapter.swarm_action("RALLY", params)
+        return _ok("rally — swarm assembling") if res.get("ok") else _err(res.get("error", "fail"))
+
+    if cmd in ("perimeter", "patrol"):
+        params = {}
+        if len(args) >= 1:
+            params["radius_m"] = float(args[0])
+        res = adapter.swarm_action("PERIMETER", params)
+        return _ok(f"perimeter patrol @ {res.get('radius_m')} m") if res.get("ok") else _err(res.get("error", "fail"))
+
+    if cmd == "hold":
+        res = adapter.swarm_action("HOLD")
+        return _ok("swarm holding position (LOITER)") if res.get("ok") else _err(res.get("error", "fail"))
 
     if cmd == "select":
         if not args:

@@ -1,4 +1,4 @@
-"""IRIS OPS — VTOL C2 backend.
+"""IRIS — VTOL C2 backend.
 
 Endpoints (all under /api):
 
@@ -43,7 +43,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 import console_engine
 from mavlink_adapter import adapter
-from rt_detr_stub import detect
+from rt_detr_stub import detect, get_log as rt_detr_log, reset as rt_detr_reset
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -52,7 +52,7 @@ mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ["DB_NAME"]]
 
-app = FastAPI(title="IRIS OPS C2", version="1.1.0")
+app = FastAPI(title="IRIS C2", version="1.1.0")
 api_router = APIRouter(prefix="/api")
 
 
@@ -91,8 +91,14 @@ class MissionUpload(BaseModel):
 
 class DetectRequest(BaseModel):
     source: str = "front"
+    content: str = "swarm"   # "swarm" | "boats" | "road" | "webcam"
     classes: Optional[List[str]] = None
-    max_objects: int = 4
+    max_objects: int = 0
+
+
+class SwarmActionRequest(BaseModel):
+    action: str              # GRID_SEARCH | ORBIT | RALLY | PERIMETER | HOLD
+    params: Optional[dict] = None
 
 
 class ConnectRequest(BaseModel):
@@ -142,7 +148,7 @@ console_history: List[dict] = []
 
 @api_router.get("/")
 async def root():
-    return {"service": "IRIS OPS C2", "status": "online", "mode": adapter.mode}
+    return {"service": "IRIS C2", "status": "online", "mode": adapter.mode}
 
 
 # Fleet -----------------------------------------------------------------
@@ -182,6 +188,14 @@ async def swarm_abort():
     for d in drones:
         adapter.send_command(d["id"], "RTL")
     return {"ok": True, "rtl_count": len(drones)}
+
+
+@api_router.post("/swarm/action")
+async def swarm_action(req: SwarmActionRequest):
+    res = adapter.swarm_action(req.action, req.params)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "action_failed"))
+    return res
 
 
 # System ----------------------------------------------------------------
@@ -232,13 +246,30 @@ async def console_hist():
 # RT-DETR ---------------------------------------------------------------
 @api_router.post("/detect")
 async def detect_objects(req: DetectRequest):
-    detections = detect(source=req.source, max_objects=req.max_objects, classes=req.classes)
+    detections = detect(
+        source=req.source,
+        content=req.content,
+        max_objects=req.max_objects,
+        classes=req.classes,
+    )
     return {
         "source": req.source,
+        "content": req.content,
         "model": adapter.system_status()["rt_detr"]["model"],
         "device": "CUDA:0",
         "detections": detections,
     }
+
+
+@api_router.get("/detect/log")
+async def detect_log(source: Optional[str] = None, limit: int = 80):
+    return {"events": rt_detr_log(source=source, limit=limit)}
+
+
+@api_router.post("/detect/reset")
+async def detect_reset_endpoint(source: Optional[str] = None):
+    rt_detr_reset(source)
+    return {"ok": True}
 
 
 # Mission ---------------------------------------------------------------

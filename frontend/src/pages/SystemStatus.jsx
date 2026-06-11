@@ -30,7 +30,7 @@ export default function SystemStatus() {
                     <svg viewBox="0 0 800 380" className="w-full">
                         {/* GCS */}
                         <rect x={30} y={30} width={160} height={70} fill="#0E1116" stroke="#00F0FF" />
-                        <text x={110} y={55} textAnchor="middle" fill="#00F0FF" fontFamily="Chakra Petch" fontSize="14" fontWeight="bold">GCS · IRIS OPS</text>
+                        <text x={110} y={55} textAnchor="middle" fill="#00F0FF" fontFamily="Chakra Petch" fontSize="14" fontWeight="bold">GCS · IRIS</text>
                         <text x={110} y={75} textAnchor="middle" fill="#8B949E" fontFamily="JetBrains Mono" fontSize="10">Web Dashboard</text>
                         <text x={110} y={90} textAnchor="middle" fill="#8B949E" fontFamily="JetBrains Mono" fontSize="10">REST + WebSocket</text>
 

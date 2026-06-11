@@ -12,16 +12,19 @@ export default function MissionConsole() {
     }, []);
 
     return (
-        <div className="grid h-full min-h-0 grid-cols-12 grid-rows-[1fr_280px] gap-2 p-2 tactical-grid">
-            <div className="col-span-12 lg:col-span-8 row-span-1 min-h-0">
+        <div className="grid h-full min-h-0 grid-cols-12 grid-rows-[1fr_240px] gap-2 p-2 tactical-grid">
+            {/* Map — main view */}
+            <div className="col-span-12 md:col-span-8 row-span-1 min-h-[300px]">
                 <TacticalMap waypoints={waypoints} />
             </div>
 
-            <aside className="col-span-12 lg:col-span-4 row-span-2 min-h-0 overflow-hidden">
+            {/* Telemetry rail — full-height, no wasted space */}
+            <aside className="col-span-12 md:col-span-4 row-span-2 min-h-0 overflow-hidden">
                 <TelemetryPanel />
             </aside>
 
-            <div className="col-span-12 lg:col-span-8 row-span-1 min-h-0">
+            {/* Terminal */}
+            <div className="col-span-12 md:col-span-8 row-span-1 min-h-0">
                 <CommandConsole />
             </div>
         </div>

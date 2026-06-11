@@ -1,10 +1,10 @@
 import { NavLink } from "react-router-dom";
-import { Map, Plane, Route, BookOpen, Cpu, Radar } from "lucide-react";
+import { Gauge, Crosshair, Route, BookOpen, Cpu, Radar } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const items = [
-    { to: "/", icon: Map, label: "Console", testid: "nav-console" },
-    { to: "/ops", icon: Plane, label: "Fleet Ops", testid: "nav-ops" },
+    { to: "/", icon: Gauge, label: "Command", testid: "nav-console" },
+    { to: "/surveillance", icon: Crosshair, label: "Recon", testid: "nav-ops" },
     { to: "/mission", icon: Route, label: "Mission", testid: "nav-mission" },
     { to: "/system", icon: Cpu, label: "System", testid: "nav-system" },
     { to: "/docs", icon: BookOpen, label: "Docs", testid: "nav-docs" },
@@ -50,7 +50,7 @@ export function SideToolbar() {
             ))}
             <div className="flex-1" />
             <div className="border-t border-[#1E2430] py-2 text-center">
-                <div className="font-mono text-[8px] tracking-widest text-slate-600">v1.1.0</div>
+                <div className="font-mono text-[8px] tracking-widest text-slate-600">v1.2</div>
             </div>
         </nav>
     );

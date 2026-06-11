@@ -57,11 +57,11 @@ export function TopBar() {
                     <div className="absolute inset-1 bg-cyan-400 rotate-45" />
                 </div>
                 <div className="leading-none">
-                    <div className="font-display text-base font-bold tracking-[0.22em] text-cyan-300">
-                        IRIS OPS
+                    <div className="font-display text-base font-bold tracking-[0.32em] text-cyan-300">
+                        IRIS
                     </div>
-                    <div className="font-mono text-[9px] tracking-[0.3em] text-slate-500">
-                        VTOL C2 · SOFIA AOR
+                    <div className="font-mono text-[9px] tracking-[0.28em] text-slate-500">
+                        VTOL · SOFIA AOR
                     </div>
                 </div>
             </div>
