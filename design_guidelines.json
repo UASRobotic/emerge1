@@ -1,0 +1,159 @@
+{
+  "theme": "dark",
+  "archetype": "4 (Swiss & High-Contrast)",
+  "micro_theme": "Retro-Futurism / Minerva C2 Tactical",
+  "description": "A dark, highly technical command and control (C2) interface inspired by Stark's Minerva software. Optimizes for real-time telemetry, spatial awareness, and military precision with deep void backgrounds, stark borders, and high-visibility cyan/tactical accents.",
+  "typography": {
+    "font_families": [
+      {
+        "name": "Chakra Petch",
+        "type": "heading",
+        "google_font_url": "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap",
+        "usage": "H1-H3, major section titles, tactical mode indicators"
+      },
+      {
+        "name": "IBM Plex Sans",
+        "type": "body",
+        "google_font_url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap",
+        "usage": "Standard UI text, labels, button text, documentation"
+      },
+      {
+        "name": "JetBrains Mono",
+        "type": "monospace",
+        "google_font_url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap",
+        "usage": "Telemetry data, coordinates (lat/lon), altitudes, logs, MAVLink statuses"
+      }
+    ],
+    "scale": {
+      "h1": "text-3xl tracking-tight font-bold uppercase",
+      "h2": "text-xl tracking-tight font-semibold uppercase",
+      "h3": "text-lg tracking-normal font-medium",
+      "body": "text-sm leading-relaxed",
+      "telemetry_large": "text-2xl font-mono font-bold tracking-tighter",
+      "telemetry_small": "text-xs font-mono tracking-wider",
+      "label": "text-[10px] uppercase tracking-widest text-slate-400"
+    }
+  },
+  "colors": {
+    "background": {
+      "base": "#050608",
+      "surface": "#0E1116",
+      "surface_elevated": "#151921",
+      "overlay": "rgba(5, 6, 8, 0.8)"
+    },
+    "border": {
+      "subtle": "#1E2430",
+      "default": "#2D3748",
+      "active": "#00F0FF"
+    },
+    "text": {
+      "primary": "#F8FAFC",
+      "secondary": "#8B949E",
+      "muted": "#4B5563",
+      "inverse": "#050608"
+    },
+    "brand": {
+      "primary": "#00F0FF",
+      "primary_hover": "#33F3FF",
+      "primary_muted": "rgba(0, 240, 255, 0.15)"
+    },
+    "tactical": {
+      "hostile_red": "#FF2A2A",
+      "detection_amber": "#FFAB00",
+      "safe_green": "#00FF66",
+      "target_magenta": "#FF00FF",
+      "friendly_cyan": "#00F0FF"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Dense Control Room Grid (Mode B). Maximize screen real estate. Use tight gaps and stark divisions over whitespace.",
+    "grid": {
+      "columns": "grid-cols-12",
+      "gap": "gap-2 md:gap-4",
+      "panel_padding": "p-3 md:p-4"
+    },
+    "radii": {
+      "panels": "rounded-none",
+      "buttons": "rounded-sm",
+      "badges": "rounded-sm"
+    },
+    "borders": {
+      "thickness": "border-[1px]",
+      "style": "solid",
+      "tactical_glow": "shadow-[0_0_8px_rgba(0,240,255,0.4)]"
+    }
+  },
+  "surface_strategies": {
+    "panels": "Solid dark background (#0E1116) with 1px slate borders. No soft drop shadows. Top or left accent borders (e.g., border-l-2 border-l-cyan-400) denote active status.",
+    "map_container": "Full bleed or large central span. Requires dark-mode map tiles (CartoDB Dark Matter / ESRI Dark Gray). Overlays must be highly saturated tactical colors.",
+    "camera_feeds": "Deep void background, 1px cyan borders. Apply an SVG crosshair over the video container. Add a subtle scanline overlay (CSS repeating linear gradient) for mil-tech flavor.",
+    "buttons": "Ghost or Outline by default (1px border, transparent bg). Hover state: solid cyan/amber/red background with inverse black text."
+  },
+  "components": {
+    "telemetry_hud": {
+      "description": "Vertical or horizontal data strips. Uses JetBrains Mono. Label on left (text-[10px] uppercase text-secondary), value on right (text-sm cyan/white).",
+      "data_testid": "telemetry-hud-panel"
+    },
+    "swarm_grid_card": {
+      "description": "Mini status card per VTOL. Contains drone ID (e.g., V-01), battery progress bar (green/amber/red), altitude, and active mode (LOITER, RTL).",
+      "data_testid": "swarm-drone-card"
+    },
+    "rt_detr_bounding_box": {
+      "description": "Absolute positioned divs over the camera feed. 1px border. Contains a tiny label badge at top-left with class name and confidence (e.g., 'CAR 98%').",
+      "data_testid": "rt-detr-bbox"
+    },
+    "map_marker": {
+      "description": "SVG icons. Cyan triangle for friendly VTOLs, Red diamond for threats, Yellow circle for detections. Features a pulse animation for selected unit.",
+      "data_testid": "tactical-map-marker"
+    },
+    "gimbal_joystick": {
+      "description": "A circular UI element for pan/tilt with a crosshair, next to a vertical slider for zoom.",
+      "data_testid": "gimbal-control"
+    }
+  },
+  "motion_and_interactions": {
+    "hover": "Instant or fast transitions (100ms). Hovering interactive elements swaps border color to solid cyan and background to 10% cyan.",
+    "live_data": "Values should flash white briefly when updated (simulating telemetry ticks).",
+    "loaders": "ASCII spinners (/, -, \\, |) or linear indeterminate progress bars with stark cyan color."
+  },
+  "media": {
+    "guidelines": "Use these precise image URLs. Apply grayscale or high-contrast CSS filters to blend into the tactical UI if needed.",
+    "images": [
+      {
+        "category": "background_map",
+        "url": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=2000",
+        "description": "Satellite earth view. Use as fallback map background or loading screen."
+      },
+      {
+        "category": "camera_feed_1",
+        "url": "https://images.unsplash.com/photo-1506146332240-5e638ce8e938?auto=format&fit=crop&q=80&w=800",
+        "description": "Aerial road view. Use as the front camera video placeholder with bounding boxes over cars."
+      },
+      {
+        "category": "camera_feed_2",
+        "url": "https://images.unsplash.com/photo-1494522855954-71bc1f4bbd06?auto=format&fit=crop&q=80&w=800",
+        "description": "Aerial ocean/cargo ship view. Use as the gimbal camera video placeholder with bounding boxes over boats."
+      },
+      {
+        "category": "drone_avatar",
+        "url": "https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&q=80&w=400",
+        "description": "Drone in flight. Use for documentation or vehicle details view."
+      }
+    ]
+  },
+  "blueprints": {
+    "main_mission_console": "Layout: 12-col grid. Left (2 cols): Vertical toolbar (icons only). Center (7 cols): Large Map view with overlays. Right (3 cols): Telemetry HUD (vehicle status, mode, next waypoint). Bottom (10 cols, spanning center+right): Timeline or console log.",
+    "camera_surveillance_view": "Layout: Split screen. Left (6 cols): Front Cam (RT-DETR enabled). Right (6 cols): Gimbal Cam. Bottom (12 cols): Gimbal joystick controls, target lock buttons, and live detection log table.",
+    "swarm_management_view": "Layout: Top: Formation control presets (Wedge, Diamond) and master execute button. Bottom: Dense grid of mini drone status cards showing battery, connection, and mode.",
+    "documentation_page": "Layout: Central column (8 cols, offset 2). Typography-heavy. Uses IBM Plex Sans. Stark headings with Chakra Petch. Includes architecture diagram placeholder and MAVLink API references."
+  },
+  "instructions_to_main_agent": [
+    "Use Lucide React for tactical icons (Crosshair, Target, Navigation, Radio, Map, ShieldAlert, Cpu).",
+    "Install Google Fonts (Chakra Petch, IBM Plex Sans, JetBrains Mono) via index.css.",
+    "Implement the Leaflet map (react-leaflet) with dark tiles. If map is not possible, use the background_map image with overlay markers.",
+    "For the camera feeds, wrap the images in a relative div, apply a scanline CSS class, overlay an SVG crosshair in the center, and absolute position RT-DETR bounding boxes (e.g., 'CAR 89%') using the tactical_amber and hostile_red colors.",
+    "Ensure all buttons and interactive elements use the defined 'data-testid' attributes.",
+    "Never use soft shadows (shadow-md). Only use shadow-none, or a specific tactical glow shadow for active targets.",
+    "Strictly follow the color palette. Do NOT use standard Tailwind blue/purple. Only use the defined primary cyan (#00F0FF) and tactical colors."
+  ]
+}
