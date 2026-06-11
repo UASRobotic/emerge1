@@ -1,4 +1,4 @@
-"""MINERVA C2 backend API tests.
+"""IRIS OPS C2 backend API tests.
 
 Covers: health, fleet, swarm formation/abort, system status, RT-DETR detect,
 mission CRUD.
@@ -43,7 +43,7 @@ class TestHealth:
         r = s.get(f"{API}/")
         assert r.status_code == 200
         data = r.json()
-        assert data["service"] == "MINERVA C2"
+        assert data["service"] == "IRIS OPS C2"
         assert data["status"] == "online"
         assert data["mode"] == "sim"
 

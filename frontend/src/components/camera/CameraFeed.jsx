@@ -1,42 +1,87 @@
 import { useEffect, useRef, useState } from "react";
 import { detectApi } from "../../lib/api";
 import { Pill } from "../common/Panel";
-import { Crosshair, Video, Lock, Unlock } from "lucide-react";
+import { Video, Lock, Unlock } from "lucide-react";
 import { cn } from "../../lib/utils";
 
-const FALLBACK_IMAGE = {
-    front: "https://images.unsplash.com/photo-1506146332240-5e638ce8e938?auto=format&fit=crop&q=80&w=1200",
-    gimbal: "https://images.unsplash.com/photo-1494522855954-71bc1f4bbd06?auto=format&fit=crop&q=80&w=1200",
+// Curated sample sources. Each has a preferred video URL + image fallback.
+export const SAMPLE_SOURCES = {
+    swarm: {
+        label: "Drone Swarm · Aerial",
+        videos: [
+            "https://assets.mixkit.co/active_storage/video_items/100451/1722262147/100451-video-720.mp4",
+            "https://cdn.pixabay.com/video/2020/10/06/51810-465247228_large.mp4",
+        ],
+        poster: "https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&q=80&w=1200",
+    },
+    boats: {
+        label: "Boats · Top-down",
+        videos: [
+            "https://assets.mixkit.co/active_storage/video_items/100089/1721742081/100089-video-720.mp4",
+            "https://cdn.pixabay.com/video/2020/04/13/35741-409812989_large.mp4",
+        ],
+        poster: "https://images.unsplash.com/photo-1494522855954-71bc1f4bbd06?auto=format&fit=crop&q=80&w=1200",
+    },
+    road: {
+        label: "Road · POV",
+        videos: [
+            "https://assets.mixkit.co/active_storage/video_items/82862/1714506000/82862-video-720.mp4",
+            "https://cdn.pixabay.com/video/2021/10/04/91744-628568911_large.mp4",
+        ],
+        poster: "https://images.unsplash.com/photo-1506146332240-5e638ce8e938?auto=format&fit=crop&q=80&w=1200",
+    },
+    webcam: {
+        label: "Webcam (live)",
+        videos: [],
+        poster: "https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&q=80&w=1200",
+    },
 };
 
 const COLOR_BY_CLASS = {
-    car: "#FFAB00",
-    truck: "#FFAB00",
-    bus: "#FFAB00",
+    car: "#FFAB00", truck: "#FFAB00", bus: "#FFAB00",
     boat: "#00F0FF",
-    airplane: "#FF2A2A",
-    helicopter: "#FF2A2A",
+    airplane: "#FF2A2A", helicopter: "#FF2A2A",
     person: "#00FF66",
 };
 
 export function CameraFeed({
     label,
-    source = "front",
-    useWebcam = false,
+    source = "front",        // backend detection source label
+    initialSourceKey = "road",
     droneId,
     onDetections,
     detectionInterval = 1500,
+    showSourcePicker = true,
+    compact = false,
 }) {
+    const [sourceKey, setSourceKey] = useState(initialSourceKey);
     const videoRef = useRef(null);
-    const imgRef = useRef(null);
     const [stream, setStream] = useState(null);
     const [streamErr, setStreamErr] = useState(null);
+    const [videoIdx, setVideoIdx] = useState(0);
+    const [videoFailed, setVideoFailed] = useState(false);
     const [detections, setDetections] = useState([]);
     const [locked, setLocked] = useState(false);
 
-    // Webcam
+    const src = SAMPLE_SOURCES[sourceKey];
+    const useWebcam = sourceKey === "webcam";
+
+    // Reset failure state when switching sources
     useEffect(() => {
-        if (!useWebcam) return;
+        setVideoIdx(0);
+        setVideoFailed(false);
+        setStreamErr(null);
+    }, [sourceKey]);
+
+    // Webcam stream
+    useEffect(() => {
+        if (!useWebcam) {
+            if (stream) {
+                stream.getTracks().forEach((t) => t.stop());
+                setStream(null);
+            }
+            return;
+        }
         let active = true;
         (async () => {
             try {
@@ -46,20 +91,17 @@ export function CameraFeed({
                     return;
                 }
                 setStream(s);
-                if (videoRef.current) {
-                    videoRef.current.srcObject = s;
-                }
+                if (videoRef.current) videoRef.current.srcObject = s;
             } catch (e) {
                 setStreamErr(e?.message || "no_webcam");
             }
         })();
         return () => {
             active = false;
-            if (stream) stream.getTracks().forEach((t) => t.stop());
         };
-    }, [useWebcam]);
+    }, [useWebcam, sourceKey, stream]);
 
-    // RT-DETR detection polling
+    // RT-DETR polling
     useEffect(() => {
         let id;
         const run = async () => {
@@ -67,7 +109,7 @@ export function CameraFeed({
                 const res = await detectApi.run(source, 4);
                 setDetections(res.detections);
                 onDetections?.(res.detections);
-            } catch (e) {
+            } catch {
                 /* ignore */
             }
         };
@@ -76,28 +118,87 @@ export function CameraFeed({
         return () => clearInterval(id);
     }, [source, detectionInterval, onDetections]);
 
-    const showWebcam = useWebcam && !streamErr;
-    const fallback = FALLBACK_IMAGE[source] || FALLBACK_IMAGE.front;
+    const onVideoErr = () => {
+        if (videoIdx + 1 < (src?.videos?.length || 0)) {
+            setVideoIdx((i) => i + 1);
+        } else {
+            setVideoFailed(true);
+        }
+    };
+
+    const renderMedia = () => {
+        if (useWebcam) {
+            if (streamErr) {
+                return (
+                    <img src={src.poster} alt={label} className="absolute inset-0 h-full w-full object-cover" />
+                );
+            }
+            return (
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="absolute inset-0 h-full w-full object-cover"
+                />
+            );
+        }
+        if (videoFailed || !src?.videos?.length) {
+            return (
+                <img
+                    src={src.poster}
+                    alt={label}
+                    className="absolute inset-0 h-full w-full object-cover"
+                />
+            );
+        }
+        return (
+            <video
+                key={`${sourceKey}-${videoIdx}`}
+                src={src.videos[videoIdx]}
+                autoPlay
+                loop
+                muted
+                playsInline
+                onError={onVideoErr}
+                poster={src.poster}
+                className="absolute inset-0 h-full w-full object-cover"
+            />
+        );
+    };
 
     return (
         <div
             data-testid={`camera-${source}`}
-            className="panel relative h-full flex flex-col overflow-hidden"
+            className="panel relative flex h-full flex-col overflow-hidden"
         >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#1E2430] px-3 py-2">
-                <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b border-[#1E2430] px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
                     <Video className="h-3.5 w-3.5 text-cyan-400" />
-                    <span className="font-display text-[11px] uppercase tracking-[0.2em] text-slate-200">
+                    <span className="font-display text-[11px] uppercase tracking-[0.2em] text-slate-200 truncate">
                         {label}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-[10px] text-slate-500 truncate">
                         {droneId} · {source.toUpperCase()}
                     </span>
                 </div>
-                <div className="flex items-center gap-2">
-                    <Pill accent="green">REC</Pill>
-                    <Pill accent="cyan">1080p · 30 FPS</Pill>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                    {showSourcePicker && (
+                        <select
+                            data-testid={`cam-src-${source}`}
+                            value={sourceKey}
+                            onChange={(e) => setSourceKey(e.target.value)}
+                            className="border border-[#2D3748] bg-[#0E1116] px-1 py-0.5 font-mono text-[10px] text-slate-300"
+                        >
+                            {Object.entries(SAMPLE_SOURCES).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                    {v.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                    {!compact && <Pill accent="green">REC</Pill>}
+                    {!compact && <Pill accent="cyan">30 FPS</Pill>}
                     <button
                         data-testid={`lock-${source}`}
                         onClick={() => setLocked((v) => !v)}
@@ -109,29 +210,13 @@ export function CameraFeed({
                         )}
                     >
                         {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
-                        {locked ? "LOCKED" : "FREE"}
+                        {locked ? "LOCK" : "FREE"}
                     </button>
                 </div>
             </div>
 
-            {/* Feed */}
-            <div className="relative flex-1 scanlines bg-black overflow-hidden">
-                {showWebcam ? (
-                    <video
-                        ref={videoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        className="absolute inset-0 h-full w-full object-cover"
-                    />
-                ) : (
-                    <img
-                        ref={imgRef}
-                        src={fallback}
-                        alt={label}
-                        className="absolute inset-0 h-full w-full object-cover"
-                    />
-                )}
+            <div className="relative flex-1 scanlines overflow-hidden bg-black">
+                {renderMedia()}
 
                 {/* Detection overlays */}
                 <div className="absolute inset-0">
@@ -152,7 +237,6 @@ export function CameraFeed({
                                     boxShadow: `0 0 8px ${color}80`,
                                 }}
                             >
-                                {/* corner brackets */}
                                 {["tl", "tr", "bl", "br"].map((c) => (
                                     <span
                                         key={c}
@@ -192,7 +276,7 @@ export function CameraFeed({
                     <circle cx={50} cy={50} r={0.4} fill="#FFAB00" />
                 </svg>
 
-                {/* HUD readouts */}
+                {/* HUD */}
                 <div className="pointer-events-none absolute inset-0 p-2 font-mono text-[10px] text-cyan-300">
                     <div className="absolute left-2 top-2 flex items-center gap-1">
                         <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
@@ -205,7 +289,13 @@ export function CameraFeed({
                         ZOOM 1.0x · F/2.8
                     </div>
                     <div className="absolute bottom-2 right-2">
-                        {streamErr && useWebcam ? "FALLBACK · NO CAM" : showWebcam ? "WEBCAM" : "SAMPLE FEED"}
+                        {useWebcam && streamErr
+                            ? "FALLBACK · NO CAM"
+                            : useWebcam
+                            ? "WEBCAM LIVE"
+                            : videoFailed
+                            ? "IMAGE FALLBACK"
+                            : `SAMPLE · ${src.label}`}
                     </div>
                 </div>
             </div>

@@ -39,24 +39,24 @@ export function TacticalMap({ waypoints = [] }) {
     const { drones, selected, selectedId, setSelectedId } = useFleet();
 
     const center = useMemo(
-        () => (selected ? [selected.lat, selected.lon] : [37.4275, -122.1697]),
+        () => (selected ? [selected.lat, selected.lon] : [42.6977, 23.3219]),
         [selected?.id]
     );
 
     const path = waypoints.map((w) => [w.lat, w.lon]);
 
-    // Geofence example
+    // Sofia AOR geofence
     const geofence = [
-        [37.420, -122.180],
-        [37.420, -122.150],
-        [37.440, -122.150],
-        [37.440, -122.180],
+        [42.6800, 23.3000],
+        [42.6800, 23.3500],
+        [42.7150, 23.3500],
+        [42.7150, 23.3000],
     ];
 
-    // Threat zones
+    // Threat / detection zones (Sofia)
     const threats = [
-        { center: [37.435, -122.158], radius: 220, color: "#FF2A2A", label: "HOSTILE" },
-        { center: [37.428, -122.172], radius: 160, color: "#FFAB00", label: "RADAR" },
+        { center: [42.7060, 23.3340], radius: 220, color: "#FF2A2A", label: "HOSTILE" },
+        { center: [42.6920, 23.3100], radius: 160, color: "#FFAB00", label: "RADAR" },
     ];
 
     return (

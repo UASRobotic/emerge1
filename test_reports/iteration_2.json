@@ -1,0 +1,38 @@
+{
+  "summary": "Full backend + frontend regression of IRIS OPS v1.1 (renamed from MINERVA). 58/58 pytest tests pass — 39 new tests in test_iris_ops_api.py covering rename, Sofia geo, all extended fleet commands (incl. QHOVER/TAKEOFF/SET_MODE), 6 formations (LINE/WEDGE/DIAMOND/V/FOLLOW/BOX + invalid), full /connection lifecycle (GET, sim↔live switching, disconnect, ports), full /console engine (status/help/arm/takeoff/mode/formation/abort_all/select/connect/ports/bogus/history), expanded /system/status (vibration/clipping/tegra_power_w/uptime_h/mavlink counters+recent/inference_ms/classes_enabled/Sofia geo), 7-waypoint default Sofia mission with /mission/reset, and ArduPilot mission actions (VTOL_TAKEOFF/DO_MOUNT_CONTROL/VTOL_LAND). Plus 19/19 prior test_minerva_api.py tests still green. Frontend smoke tests across /, /ops, /mission, /system, /docs all pass: IRIS OPS brand+pill, vehicle-selector (6 options), CommandConsole (status/help quick chips + typed input), nav contains console/ops/mission/system/docs (no swarm/surveillance), /ops shows 6 KPIs incl. SOFIA AOR + 6-row fleet roster + dual cameras + RT-DETR bboxes + detection log + gimbal + formation panel, /mission shows 7 default WPs after reset and accepts ArduPilot VTOL_TAKEOFF & DO_MOUNT_CONTROL via filter+add, /system has Connection Panel with sim/live switching driving pill state (SIM·connected ↔ LIVE·live_simulated) plus full hardware diagram and MAVLink panels (no 'establishing telemetry' lock), /docs renders all 14 TOC sections with Hardware BOM, Wiring, Camera Setup (GStreamer/RTSP), SIM↔LIVE, ArduPilot MAV_CMD, RT-DETR, Troubleshooting all present, ABORT ALL routes all 6 drones to RTL and shows 'RTL DISPATCHED' toast.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "WaypointPlanner select dropdown", "issues": ["React hydration warning: '<span>' cannot be a child of '<option>'. Likely a <SelectItem>/native <option> wrapping a span (e.g. badge) inside the NAV/DO/COND select. Functionally fine but emits console warnings on /mission and /system. Suggest using plain text in native <option> or switching to a custom popover-style select."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iris_ops_api.py",
+    "/app/backend/tests/test_minerva_api.py",
+    "/app/test_reports/pytest/iris_ops_results.xml",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: fix hydration warning '<span> cannot be a child of <option>' in WaypointPlanner.jsx (~line 256) — wrap with text only or use shadcn Select instead of native <option>."
+  ],
+  "critical_code_review_comments": [
+    "Adapter live mode is honestly flagged as 'live_simulated' with a last_error pointer to /docs — clean seam for pymavlink hookup, good.",
+    "console_engine.execute() is pure-function + dispatches through adapter — easy to unit-test and reuse from CLI. Good.",
+    "mission_state and console_history are module-level globals — fine for single-instance demo but worth a comment noting this is in-memory and resets on backend restart.",
+    "MavlinkAdapter.connect() blanks last_error only on sim path; switching live→live again keeps previous error which is acceptable but consider clearing on every successful connect.",
+    "system_status() returns timestamp as Unix epoch float; frontend should format it (verified UI shows formatted time in pill — OK).",
+    "Sofia HOME hardcoded in adapter; if multi-region support is planned, lift to env/config."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iris_ops_api.py (new, 39 tests)"
+  ],
+  "success_rate": {"backend": "100% (58/58 — 39 new + 19 legacy)", "frontend": "100% on all tested flows"},
+  "test_credentials": "None — app has no auth",
+  "seed_data_creation": "Tests mutate drone modes/armed flags and connection state in-memory; mission is reset back to default at the end. abort_all test leaves all drones in RTL — re-run of full suite is idempotent because subsequent fleet command tests re-set modes.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Two pytest files: test_iris_ops_api.py (v1.1 features) and test_minerva_api.py (v1.0 regression). Frontend pill format is 'SIM · connected' or 'LIVE · live_simulated'. Hydration warning about <span> in <option> appears on /mission and /system — purely cosmetic console noise, no functional impact. Default mission has 7 waypoints (Sofia); /mission/reset restores after clear. ABORT ALL is wired on every page through TopBar. Vehicle selector data-testids: vehicle-option-V-01..V-06.",
+  "rca of the issue": "N/A — no functional failures."
+}
