@@ -44,6 +44,7 @@ from starlette.middleware.cors import CORSMiddleware
 import console_engine
 from mavlink_adapter import adapter
 from rt_detr_stub import detect, get_log as rt_detr_log, reset as rt_detr_reset
+from yolo_detector import detector as yolo, boot_detector
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -272,6 +273,57 @@ async def detect_reset_endpoint(source: Optional[str] = None):
     return {"ok": True}
 
 
+# Real YOLOv8n inference on the user-supplied video --------------------
+@api_router.get("/detect/video")
+async def detect_video(source: str = "front", t: float = 0.0):
+    """Return REAL detections for the timestamp `t` of the user-supplied video.
+
+    The backend pre-indexed the video on startup using YOLOv8n (ONNX, CPU).
+    Track IDs are stable across frames via greedy IoU matching.
+    """
+    dets = yolo.get_at(t)
+    out = []
+    for d in dets:
+        out.append({**d, "source": source})
+    return {
+        "source": source,
+        "t": t,
+        "model": "YOLOv8n-ONNX",
+        "status": yolo.status(),
+        "detections": out,
+    }
+
+
+@api_router.get("/detect/status")
+async def detect_status():
+    return yolo.status()
+
+
+# Parameters (ArduPilot CONFIG/Full Param List inspired) -----------------
+@api_router.get("/params")
+async def params_get(search: Optional[str] = None):
+    params = adapter.list_params(search=search)
+    return {"params": params, "count": len(params)}
+
+
+@api_router.get("/params/{name}")
+async def params_get_one(name: str):
+    p = adapter.get_param(name)
+    if p is None:
+        raise HTTPException(status_code=404, detail="param_not_found")
+    return p
+
+
+@api_router.post("/params/{name}")
+async def params_set_one(name: str, body: dict):
+    if "value" not in body:
+        raise HTTPException(status_code=400, detail="missing_value")
+    res = adapter.set_param(name, body["value"])
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "set_failed"))
+    return res
+
+
 # Mission ---------------------------------------------------------------
 @api_router.get("/mission")
 async def mission_get():
@@ -337,6 +389,15 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger("iris-ops")
+
+
+@app.on_event("startup")
+async def boot_yolo():
+    """Boot the YOLO real-detector in a background thread."""
+    try:
+        boot_detector()
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"yolo boot failed: {e}")
 
 
 @app.on_event("shutdown")

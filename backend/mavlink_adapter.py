@@ -21,6 +21,8 @@ import time
 from dataclasses import dataclass, field, asdict
 from typing import Dict, List, Optional
 
+from ardupilot_params import ARDUPILOT_PARAMS
+
 
 # ---------------------------------------------------------------------------
 # Domain
@@ -80,6 +82,9 @@ class MavlinkAdapter:
 
         self._drones: Dict[str, DroneState] = {}
         self._seed_swarm()
+
+        # ArduPilot-style parameter store (deep-copied so per-pod edits persist)
+        self._params: Dict[str, dict] = {p["name"]: dict(p) for p in ARDUPILOT_PARAMS}
 
     # ------------------------------------------------------------------
     def _seed_swarm(self) -> None:
@@ -371,6 +376,32 @@ class MavlinkAdapter:
 
         return {"ok": False, "error": f"unknown_action:{action}"}
 
+    # ------------------------------------------------------------------
+    # Parameters (ArduPilot Full Param List)
+    # ------------------------------------------------------------------
+    def list_params(self, search: Optional[str] = None) -> List[dict]:
+        items = list(self._params.values())
+        if search:
+            q = search.upper()
+            items = [p for p in items if q in p["name"].upper() or q in p.get("group", "").upper()]
+        return items
+
+    def get_param(self, name: str) -> Optional[dict]:
+        return self._params.get(name.upper())
+
+    def set_param(self, name: str, value) -> dict:
+        name = name.upper()
+        if name not in self._params:
+            return {"ok": False, "error": "param_not_found"}
+        p = self._params[name]
+        try:
+            value = int(value) if p["type"] == "int" else float(value)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "invalid_value"}
+        p["value"] = value
+        self._log_msg("PARAM_VALUE", src="GCS")
+        return {"ok": True, "param": p}
+
     def system_status(self) -> dict:
         self._tick()
         n = max(1, len(self._drones))
@@ -407,9 +438,9 @@ class MavlinkAdapter:
                 "recent": self.message_log[-15:][::-1],
             },
             "rt_detr": {
-                "model": "RT-DETR-R50 (stub)" if self.mode == "sim" else "RT-DETR-R50",
+                "model": "YOLOv8n (ONNX, CPU)" if self.mode == "sim" else "RT-DETR-R50",
                 "fps": 24 + random.randint(-2, 4),
-                "device": "CUDA:0",
+                "device": "CPU" if self.mode == "sim" else "CUDA:0",
                 "inference_ms": round(30 + random.uniform(-4, 6), 1),
                 "classes_enabled": ["drone", "helicopter", "airplane", "boat", "ship", "car", "truck", "bus", "person"],
             },

@@ -1,35 +1,55 @@
-# IRIS OPS — VTOL Mission Control Dashboard (formerly MINERVA)
+# IRIS — VTOL Mission Control Dashboard (v1.2)
 
-## Problem statement (v1.1 refactor)
-> Add terminal commands + vehicle selector on Console. Add SIM↔LIVE port switch like Mission Planner / ArduPilot. Rename to IRIS OPS. Move AOR to Sofia, Bulgaria. Add sample drone-swarm + boats-from-above videos with RT-DETR working in SIM and REAL. Merge Swarm + Surveillance into one logical tab with useful widgets. Mission tab gets ArduPilot mission commands + both cameras. System tab must show data even in SIM. Major docs expansion. Be a senior dev about it.
+## Problem statement (v1.2)
+> Remove useless components, cleaner design, responsive for tablets/screens. Take inspiration from Mission Planner but don't copy 1:1. Remove "OPS" from "IRIS OPS" brand AND "Fleet Ops" tab — use more logical names. Reduce formations to 3 (Follow / Wedge / V-Form) and add mission-critical swarm actions (Grid Search, Orbit, Rally, Perimeter, Hold). Replace random RT-DETR spam with a real persistent tracker. Add detection event logs. Use the uploaded boatSwarm.mp4. Everything functional via MAVROS / RT-DETR. No wasted space.
 
-## Architecture
-- **Frontend**: React 19 + Leaflet + Tailwind + shadcn/ui + lucide.
-- **Backend**: FastAPI + Motor + `MavlinkAdapter` (sim | live, runtime-switchable) + `console_engine` + `rt_detr_stub`.
-- **Telemetry**: GCS → REST poll @ 1.5s → Adapter → (sim | pymavlink/MAVROS) → Pixhawk Cube+ → ESCs/Sensors. Live-mode wiring is a single-function swap documented in `/docs#mavlink`.
-- **Vision**: Camera → Jetson → RT-DETR → `/api/detect`. UI does not change between SIM and LIVE.
+## Architecture (unchanged)
+- React 19 + Leaflet + Tailwind + shadcn/ui + lucide.
+- FastAPI + Motor + pluggable `MavlinkAdapter` (sim | live) + `console_engine` + stateful RT-DETR tracker.
+- Live wiring path: replace bodies of `MavlinkAdapter.connect/list_drones/send_command` with pymavlink/MAVROS and replace `detect()` body with RT-DETR + ByteTrack. UI is unchanged.
 
-## What's new in v1.1 (2026-02)
-- ✅ **Rebrand** MINERVA → IRIS OPS (top bar, page title, docs, console banner).
-- ✅ **AOR moved to Sofia, Bulgaria** (42.6977 N, 23.3219 E). Map, default mission, geofence and threat zones all repositioned.
-- ✅ **Command Console** (MAVProxy-style terminal) on the Mission Console page — supports `arm`, `disarm`, `mode <id> <MODE>`, `rtl`, `loiter`, `takeoff <id> <alt>`, `land`, `abort_all`, `formation <NAME> [s]`, `select <id>`, `connect <sim|live> [port] [baud]`, `disconnect`, `ports`, `status`, `help`. Up/down arrow history, quick-chip shortcuts.
-- ✅ **Vehicle selector dropdown** in the top bar (Radix DropdownMenu) for explicit active-vehicle picking.
-- ✅ **Connection Panel** on `/system` with SIM/LIVE toggle, port dropdown (USB, telemetry radio, Jetson TELEM2, SITL UDP, MAVProxy, TCP datalink), baud selector (8 options), CONNECT/DROP buttons. Driven by `/api/connection` + `/api/connection/ports`.
-- ✅ **Sample videos** in CameraFeed with per-feed source picker (Drone Swarm, Boats Top-down, Road POV, Webcam) — videos try first, image fallback on error. RT-DETR overlays render on either.
-- ✅ **Merged tab `/ops` (Fleet Ops)** — KPI strip, rich Fleet Roster (one row per VTOL with mode, alt, spd, gps, link, battery bar + ARM/RTL/LOI/DIS), dual cameras, gimbal control, RT-DETR detection log, formation control.
-- ✅ **Mission page** — ArduPilot command palette: NAV (TAKEOFF, WAYPOINT, SPLINE_WAYPOINT, LOITER_UNLIM/TIME/TURNS/TO_ALT, RTL, LAND, VTOL_TAKEOFF, VTOL_LAND, DO_VTOL_TRANSITION), DO (DO_SET_ROI, DO_SET_SERVO, DO_DIGICAM_CONTROL, DO_MOUNT_CONTROL, DO_CHANGE_SPEED, DO_JUMP, DO_GUIDED_LIMITS), COND (CONDITION_DELAY/DISTANCE/YAW). Each row has lat/lon/alt + P1-P4 plus up/down/duplicate/remove. Dual cameras at the bottom.
-- ✅ **System page** — always-on; full architecture SVG, Pixhawk (vibration X/Y/Z, clipping, EKF, FW), Jetson (CPU/GPU/RAM/temp/tegra_power/uptime), Fleet summary, MAVLink (counters per message type + last 15 stream entries), RT-DETR (classes enabled), Geo (Sofia).
-- ✅ **Docs page** — 14 sections, ToC sidebar, Hardware BOM table, Pixhawk↔Jetson wiring + ArduPilot params + Jetson setup commands, Camera setup (GStreamer + RTSP + DO_MOUNT_CONTROL), SIM↔LIVE switching from UI/console/API, MAVLink/MAVROS integration with pymavlink stubs, ArduPilot mission command MAV_CMD reference table (21 commands), RT-DETR install steps (R18/R34/R50/R101 weights), REST API reference, console reference, operating procedure, failsafe params, troubleshooting.
-- ✅ **Backend** — new `/api/connection` (GET/POST/disconnect/ports), `/api/console/execute` (+ history), `/api/mission/reset`. `system/status` now includes vibration, clipping, tegra_power_w, uptime_h, mavlink.counters, mavlink.recent, rt_detr.inference_ms, rt_detr.classes_enabled, fleet.size/ok/warn/crit, geo.{home_lat, home_lon, region}.
-- ✅ Adapter exposes runtime `connect(mode, port, baud)` — clean seam for real pymavlink hookup.
-- ✅ **58/58 pytest** (39 new IRIS OPS + 19 legacy regression) + 100% frontend smoke.
+## v1.2 deltas
+- ✅ **Brand**: `IRIS OPS` → `IRIS` (top bar, docs heading, system arch, console banner, page title).
+- ✅ **Side nav**: `Console / Fleet Ops / Mission / System / Docs` → **`Command / Recon / Mission / System / Docs`**.
+- ✅ **Formations reduced** to canonical set: `FOLLOW`, `WEDGE`, `V` (Mission-Planner-style discipline).
+- ✅ **New `POST /api/swarm/action`** — five tactical actions:
+  - `GRID_SEARCH` (assigns parallel sweep lanes)
+  - `ORBIT` (entire swarm orbits a coord at radius)
+  - `RALLY` (assemble at a single point)
+  - `PERIMETER` (drones holds sectors around home)
+  - `HOLD` (every drone LOITER in place)
+- ✅ **Persistent RT-DETR tracker** (`rt_detr_stub.py`) with stable `track_id`, smooth bbox motion, content profiles (`swarm` / `boats` / `road` / `webcam`). No more random per-poll spam. Output shape is identical to RT-DETR + ByteTrack.
+- ✅ **Detection event log** via `GET /api/detect/log` and `POST /api/detect/reset`. Events: `track_start`, `class_confirmed`, `track_lost`.
+- ✅ **`drone` class** added to RT-DETR classes_enabled.
+- ✅ **User-uploaded `boatSwarm.mp4`** wired as the default front-cam source for swarm content; clean Unsplash poster fallbacks for boats and road.
+- ✅ **Bbox labels** now include the track ID: `DRONE · TRK#3 · 95%`.
+- ✅ **Console** gains 6 new commands: `grid`, `orbit`, `rally`, `perimeter`, `hold` (plus updated `formation` help).
+- ✅ **Cleaner PFD** (Mission-Planner-style) — single artificial-horizon with integrated SPD/ALT/HDG tapes, removing the duplicate compass rose and oversized power panel.
+- ✅ **Responsive layout** — Surveillance/Recon stacks vertically on tablet widths; Mission Console reflows map+rail+terminal.
+- ✅ **Recon page** consolidates dual cameras + Fleet roster + Detection Log + Swarm Tactics into one dense, scrollable view.
+
+## Test coverage
+- **54/54 pytest** (28 legacy + 26 new v1.2 in `test_iris_v12.py`):
+  - service rename
+  - formations restricted to FOLLOW/WEDGE/V
+  - all 5 swarm actions + bogus rejection
+  - tracker persistence (stable IDs, monotonic age)
+  - content-switch resets tracks
+  - detection log event schema
+  - tracker reset endpoint
+  - 6 new console commands + help text
+- Frontend smoke 100% — all data-testids present and wired.
+
+## Known cosmetic items (non-blocking)
+- `<span>` inside `<option>` hydration warning in WaypointPlanner (since v1.1).
+- Headless Chrome may fall back to poster for the user video (real Chrome/Firefox plays fine).
 
 ## Backlog
-- **P1** Real WebSocket telemetry (replace 1.5 s polling).
-- **P1** Map click-to-add-waypoint + drag-reorder + ArduPilot `.plan` import/export.
-- **P1** Pymavlink connect() wired through `MAVLINK_DEVICE` env, full HEARTBEAT/SYS_STATUS/ATTITUDE/GLOBAL_POSITION_INT parsing.
-- **P2** Pre-flight checklist drawer (battery >X, GPS RTK lock, EKF healthy).
-- **P2** Recharts timeseries (battery, altitude) in telemetry panel.
-- **P2** Mission replay timeline (after-action scrub).
-- **P3** Multi-tenant org with role-based abort permission.
-- **P3** Replace native `<option>` UIs with shadcn Select to silence hydration warning.
+- **P1** Replace 1.5 s polling with WebSocket telemetry stream.
+- **P1** Wire real `pymavlink.mavutil.mavlink_connection` in `MavlinkAdapter.connect()`.
+- **P1** Replace tracker stub with real RT-DETR (R50/R18) + ByteTrack on Jetson.
+- **P2** Map click-to-add-waypoint + drag-reorder + ArduPilot `.plan` import/export.
+- **P2** Add `/mission` button to restore default Sofia mission.
+- **P2** Replace native `<option><span/></option>` with shadcn `<Select>` (silence hydration warning).
+- **P2** Pre-flight checklist drawer (battery, RTK lock, EKF, geofence).
+- **P3** Mission replay timeline (after-action debrief).
